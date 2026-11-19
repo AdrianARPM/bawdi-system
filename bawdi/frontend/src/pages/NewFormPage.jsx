@@ -502,7 +502,8 @@ const buildPrefillForm = (src, keepKendaraan, userCabang) => {
   return {
     type: src.type || 'PR',
     nomorUrut: '',
-    cabangManual: userCabang || '',
+    // Duplikat (keepKendaraan) → ikut cabang sumber; Template → cabang user (generik).
+    cabangManual: (keepKendaraan ? (src.cabang_manual || userCabang) : userCabang) || '',
     is_umum: !!src.is_umum,
     kendaraan: keepKendaraan ? (src.kendaraan || '') : '',
     jenis_pembelian: src.jenis_pembelian || '',

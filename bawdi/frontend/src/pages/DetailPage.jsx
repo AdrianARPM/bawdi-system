@@ -993,6 +993,7 @@ export default function DetailPage() {
     const items1 = (sub.items || []).filter(i => (i.vendor_num || 1) !== 2).map(pick);
     navigate('/new', { state: { duplicateFrom: {
       type: sub.type, is_umum: sub.is_umum, kendaraan: sub.kendaraan,
+      cabang_manual: sub.cabang_manual,   // bawa cabang/project sumber (jangan default ke cabang user)
       jenis_pembelian: sub.jenis_pembelian,
       vendor: sub.vendor, npwp: sub.npwp, rekening_tujuan: sub.rekening_tujuan,
       alasan: sub.alasan, alasan_type: sub.alasan_type,
