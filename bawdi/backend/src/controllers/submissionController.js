@@ -193,16 +193,38 @@ async function stats(req, res) {
         .map(({ id, nomor_pengajuan, pelunasan_diminta_at }) => ({ id, nomor_pengajuan, pelunasan_diminta_at }));
     }
 
-    // Card Request Revisi (Admin/Verifikator/Approval): usulan revisi dari pemohon.
-    // Hilang otomatis saat status keluar dari daftar aktif (mis. jadi Perlu Revisi).
-    if (['Admin', 'Verifikator', 'Approval'].includes(req.user.role)) {
+    // Card Request Revisi: usulan revisi dari pemohon, ditujukan ke AKTOR alur pengajuan itu
+    // (PR → Verifikator/Approval; PAR → Kepala Operasional; sesuai Master Alur per cabang).
+    // Admin lihat semua. Hilang otomatis saat status keluar dari daftar aktif (mis. Perlu Revisi).
+    const bisaLihatRevisi = ['Admin', 'Verifikator', 'Approval'].includes(req.user.role)
+      || isKepalaOp(req.user) || isHRGA(req.user);
+    if (bisaLihatRevisi) {
       const { data: rreqs } = await supabase.from('submissions')
-        .select('id, nomor_pengajuan, usul_revisi_at, usul_revisi_alasan')
+        .select('id, nomor_pengajuan, usul_revisi_at, usul_revisi_alasan, cabang_manual, type, jenis_pembelian')
         .not('usul_revisi_at', 'is', null)
         .in('status', ['Menunggu Verifikasi', 'Terverifikasi', 'Disetujui'])
         .order('usul_revisi_at', { ascending: true })
-        .limit(20);
-      result.revisi_requests = rreqs || [];
+        .limit(50);
+      let rows = rreqs || [];
+      if (req.user.role !== 'Admin') {
+        // Cocokkan tiap pengajuan ke alurnya; tampilkan hanya bila user ini aktor verifikasi/approval-nya.
+        const flowCache = new Map();
+        const getFlow = async (cab, type) => {
+          const key = `${cab}||${type}`;
+          if (!flowCache.has(key)) flowCache.set(key, await workflow.resolveFlow(cab, type));
+          return flowCache.get(key);
+        };
+        const cocok = [];
+        for (const s of rows) {
+          const flow = await getFlow(s.cabang_manual, s.type);
+          if (workflow.canVerify(req.user, flow, s.jenis_pembelian)
+           || workflow.canApprove(req.user, flow, s.jenis_pembelian)) cocok.push(s);
+        }
+        rows = cocok;
+      }
+      result.revisi_requests = rows.slice(0, 20)
+        .map(({ id, nomor_pengajuan, usul_revisi_at, usul_revisi_alasan }) =>
+          ({ id, nomor_pengajuan, usul_revisi_at, usul_revisi_alasan }));
     }
 
     // Card Request Verifikasi (khusus Verifikator): hilang otomatis saat diverifikasi/dibatalkan

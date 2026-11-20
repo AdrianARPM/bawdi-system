@@ -42,7 +42,8 @@ if (loading) return <Spinner size={32} />;
   // Card Request Pembayaran → kolom kanan (khusus Admin/Verifikator/Approval, hanya bila ada isinya)
   const hasPayReq   = ['Admin','Verifikator','Approval'].includes(user?.role) && stats?.payment_requests?.length > 0;
   const hasVerifReq = user?.role === 'Verifikator' && stats?.verification_requests?.length > 0;
-  const hasRevReq   = ['Admin','Verifikator','Approval'].includes(user?.role) && stats?.revisi_requests?.length > 0;
+  // Audiens Request Revisi ditentukan backend (sesuai alur: PR → Verifikator/Approval, PAR → Kepala Operasional).
+  const hasRevReq   = stats?.revisi_requests?.length > 0;
   const hasPelunasanReq = ['Admin','Verifikator','Approval'].includes(user?.role) && stats?.pelunasan_requests?.length > 0;
   const showReqCol  = hasPayReq || hasVerifReq || hasRevReq || hasPelunasanReq;
   const verifCard = (
