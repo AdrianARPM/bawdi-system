@@ -415,6 +415,9 @@ function ItemRow({ item, idx, totalItems, vendorNum, onUpdate, onRemove, onBlurP
         className={`w-full px-3 py-2 rounded-xl border text-sm dark:bg-slate-900 outline-none focus:ring-2 focus:ring-amber-100 dark:focus:ring-amber-500/20 ${item.kategori_biaya ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400 dark:text-slate-500'} ${errors[`${eb}_kat`] ? 'border-red-300 dark:border-red-500/40' : 'border-slate-200 dark:border-slate-700 focus:border-amber-400'}`}>
         <option value="">— Pilih kategori biaya —</option>
         {KATEGORI_BIAYA.map(k => <option key={k} value={k}>{k}</option>)}
+        {item.kategori_biaya && !KATEGORI_BIAYA.includes(item.kategori_biaya) && (
+          <option value={item.kategori_biaya}>{item.kategori_biaya} (tidak terdaftar)</option>
+        )}
       </select>
       )}
       {(parseFloat(item.harga) > 0) && (
@@ -1149,7 +1152,7 @@ export default function NewFormPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Nomor Urut" required error={errors.nomorUrut} hint="Contoh: 009"><input value={form.nomorUrut} onChange={e=>set('nomorUrut',e.target.value)} placeholder="009" className={ic('nomorUrut')}/></Field>
-              <Field label="Cabang / Project" required error={errors.cabangManual}><select value={cabangOpts.includes(form.cabangManual) ? form.cabangManual : ''} onChange={e=>set('cabangManual',e.target.value)} className={ic('cabangManual')}><option value="" disabled>Pilih cabang...</option>{cabangOpts.map(c=><option key={c} value={c}>{c}</option>)}</select></Field>
+              <Field label="Cabang / Project" required error={errors.cabangManual}><select value={form.cabangManual} onChange={e=>set('cabangManual',e.target.value)} className={ic('cabangManual')}><option value="" disabled>Pilih cabang...</option>{cabangOpts.map(c=><option key={c} value={c}>{c}</option>)}{form.cabangManual && !cabangOpts.includes(form.cabangManual) && <option value={form.cabangManual}>{form.cabangManual} (tidak aktif)</option>}</select></Field>
             </div>
           </div>
         </Card>
@@ -1165,7 +1168,7 @@ export default function NewFormPage() {
             </div>
             {!form.is_umum && (
             <Field label="Kendaraan / Plat Nomor" required error={errors.kendaraan} hint="Riwayat KM otomatis muncul saat isi item di langkah berikutnya">
-              {platList.length > 0 && !platBaru ? (
+              {platList.length > 0 && !platBaru && (!form.kendaraan || platList.includes(form.kendaraan)) ? (
                 <select
                   value={platList.includes(form.kendaraan) ? form.kendaraan : ''}
                   onChange={e => {
@@ -1192,6 +1195,11 @@ export default function NewFormPage() {
                       Plat baru otomatis terdaftar ke Master Kendaraan setelah pengajuan dikirim.
                     </p>
                   )}
+                  {!platBaru && form.kendaraan && !platList.includes(form.kendaraan) && (
+                    <p className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                      ⚠ Plat "{form.kendaraan}" tidak ada di Master Kendaraan (mungkin plat lama/hasil duplikat). Pastikan benar, atau pilih plat aktif dari daftar.
+                    </p>
+                  )}
                 </div>
               )}
               {form.kendaraan && platInfo[form.kendaraan] && (
@@ -1214,6 +1222,9 @@ export default function NewFormPage() {
                 {jenisOpts.map(j => (
                   <option key={j} value={j}>{j}</option>
                 ))}
+                {form.jenis_pembelian && !jenisOpts.includes(form.jenis_pembelian) && (
+                  <option value={form.jenis_pembelian}>{form.jenis_pembelian} (tidak terdaftar)</option>
+                )}
               </select>
             </Field>
             <Field label="Type" error={errors.alasan_type}>
